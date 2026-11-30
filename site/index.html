@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>トビゴロ TOBIGORO｜いま安い、まっすぐ行ける。</title>
+<meta name="description" content="日本全国の空港から飛ぶ、国内・国際の直行便を探す。トビゴロは公式セールと日程別の確認価格を分けて届ける、格安直行便の情報サイトです。">
+<meta name="theme-color" content="#183eff">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="トビゴロ｜いま安い、まっすぐ行ける。">
+<meta property="og:description" content="全国の空港から、次の旅へ。公式セールと直行便を一目で。">
+<meta property="og:url" content="https://djnaoyaman.github.io/tobigoro/">
+<meta property="og:image" content="https://djnaoyaman.github.io/tobigoro/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://djnaoyaman.github.io/tobigoro/">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="トビゴロ 公式セール速報" href="./feed.xml">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+</head>
+<body>
+<a href="#board" class="skip">航空券を探す</a>
+<header class="mast">
+  <div class="shell mast-inner">
+    <a class="brand" href="./" aria-label="トビゴロ ホーム"><img src="./mark.svg" alt="" width="30" height="30"><span>TOBIGORO<small>トビゴロ</small></span></a>
+    <nav aria-label="主なメニュー"><a href="#board">航空券</a><a href="#routes">路線図鑑</a><a href="#forecast">予報</a><a href="#guide">全部見る <span class="nav-arrow" aria-hidden="true">↘︎</span></a></nav>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="shell hero-inner">
+      <div class="hero-words">
+        <p class="ticker"><b>TB<span aria-hidden="true">／</span>01</b><span>格安直行便の発着案内</span></p>
+        <h1 id="hero-title">いま安い、<br>まっすぐ<br class="hero-br">行ける<span class="hero-stop">。</span></h1>
+        <p class="hero-copy">日本の空港から、次の旅へ。<br>国内も海外も、乗り継ぎなし。</p>
+        <a href="#board" class="jump">航空券を探す <span aria-hidden="true">↘</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 530 480" fill="none">
+          <defs><pattern id="hero-grid" width="37" height="37" patternUnits="userSpaceOnUse"><path d="M37 0H0v37" stroke="#fff" stroke-opacity=".19" stroke-width="1"/></pattern></defs>
+          <path fill="url(#hero-grid)" d="M3 0h527v480H3z"/>
+          <circle cx="300" cy="225" r="191" stroke="#fff" stroke-opacity=".23" stroke-dasharray="4 4"/>
+          <circle cx="300" cy="225" r="151" stroke="#fff" stroke-opacity=".25"/>
+          <path d="M48 414 467 45m-60 8 60-8-12 61" stroke="#dfff55" stroke-width="3"/>
+          <path d="M119 442 482 124m-61-10 44-40M62 361l42-38" stroke="#fff" stroke-opacity=".58" stroke-width="1.25"/>
+          <circle cx="48" cy="414" r="10" fill="#dfff55"/><circle cx="467" cy="45" r="9" fill="#dfff55"/>
+          <path d="M7 455h96m-96-7h52m378-10h75m-56 9h56" stroke="#fff" stroke-opacity=".6"/>
+          <g transform="translate(250 240) rotate(-41)">
+            <path d="M151 0c0 11-19 15-36 15H52L-12 78h-25L1 15h-61l-26 24h-18l16-30L-104 0l16-9-16-30h18l26 24H1l-38-63h25l64 63h63c17 0 36 4 36 15Z" fill="#fffce9"/>
+            <path d="M93-9 115-9c13 0 24 3 26 9-2 6-13 9-26 9H93" stroke="#182cc9" stroke-width="2.5"/>
+            <path d="M49 15h-47m47-30H2m-50 0h-21m21 30h-21" stroke="#182cc9" stroke-width="2"/>
+            <path d="M52-2h42m-42 5h42" stroke="#182cc9" stroke-width="2" stroke-dasharray="3 6"/>
+          </g>
+          <text x="13" y="41" fill="#fffce9" font-family="monospace" font-weight="bold" font-size="16">DIRECT FLIGHTS</text>
+          <text x="20" y="396" fill="#fffce9" font-family="monospace" font-size="12">FROM JAPAN</text>
+          <text x="438" y="148" fill="#fffce9" font-family="monospace" font-size="12">NONSTOP</text>
+        </svg>
+      </div>
+      <div class="hero-chit"><span>搭乗口</span><strong>01</strong><span>GATE</span></div>
+    </div>
+  </section>
+  <div class="counts" aria-label="掲載データの集計"><div class="shell count-grid">
+    <div><b id="count-airports">–</b><span>収集対象空港</span></div><div><b id="count-routes">–</b><span>直行区間</span></div><div><b id="count-sales">–</b><span><span class="nowrap">開催中の</span><wbr><span class="nowrap">公式セール</span></span></div><div><b id="count-observed">–</b><span><span class="nowrap">価格確認済み</span><wbr><span class="nowrap">日程</span></span></div>
+  </div></div>
+
+  <section class="section shell board-section" id="board" aria-labelledby="board-heading">
+    <div class="section-eyebrow"><span>01</span> DEPARTURES</div>
+    <div class="head-row"><h2 id="board-heading">航空券速報</h2><span class="time-label" id="data-date">収集データを確認中</span></div>
+    <p class="intro">公式が告知した最低額と、日程を指定して確認した販売価格を区別します。掲載額が予算内でも、追加料金で総額が上がる場合があります。</p>
+    <form class="filters" id="filters" aria-label="航空券と路線の絞り込み">
+      <label>出発空港<select name="from" id="from"><option value="">すべての空港</option></select></label>
+      <label>行き先<input type="search" name="q" id="destination" placeholder="地名・空港コード"></label>
+      <label>航空会社<select name="airline" id="carrier"><option value="">すべての航空会社</option></select></label>
+      <label>掲載額の上限<select name="budget" id="budget"><option value="">指定なし</option><option value="5000">5,000円</option><option value="10000">1万円</option><option value="20000">2万円</option><option value="30000">3万円</option><option value="50000">5万円</option><option value="100000">10万円</option></select></label>
+      <fieldset class="segments"><legend>路線区分</legend><label><input type="radio" name="scope" value="" checked> すべて</label><label><input type="radio" name="scope" value="domestic"> 国内線</label><label><input type="radio" name="scope" value="international"> 国際線</label></fieldset>
+      <details class="filter-more" id="filter-more"><summary>片道・往復／価格の種類</summary><div>
+        <label>片道・往復<select name="trip"><option value="">指定なし</option><option value="oneWay">片道</option><option value="roundTrip">往復</option></select></label>
+        <label>価格の種類<select name="kind"><option value="">両方</option><option value="official-sale">公式セールの発表額</option><option value="live-fare">日程別の販売価格</option></select></label>
+      </div></details>
+      <div class="filter-actions"><button class="reset" type="reset">絞り込みを解除</button><button id="share-filter" class="reset" type="button">この条件を共有</button></div>
+      <div class="share-fallback" id="share-fallback" hidden><label>共有リンク<input id="share-url" type="url" readonly></label></div>
+      <p class="filter-status" id="share-status" role="status" hidden></p>
+    </form>
+    <div id="data-warning" role="status" hidden class="warning"></div>
+    <div id="offers" class="results" aria-live="polite"><p class="empty">掲載情報を読み込んでいます。</p></div>
+    <div id="campaign-results"></div>
+    <noscript><p class="warning">航空券・路線一覧の表示にはJavaScriptが必要です。情報の読み方と確認方針はこのまま読めます。</p></noscript>
+  </section>
+  <section id="guide" class="all-menu"><div class="shell">
+    <div class="section-eyebrow"><span>TB</span> INDEX</div><h2>旅の探し方</h2>
+    <div class="guide-grid">
+      <a href="#board"><span>01</span>格安航空券速報</a><a href="#airports"><span>02</span>全国空港別航空券</a><a href="#cities"><span>03</span>都市別航空券</a><a href="#forecast"><span>04</span>航空券予報</a>
+      <a href="#calendar"><span>05</span>セール年間カレンダー</a><a href="#history"><span>06</span>過去最安値図鑑</a><a href="#monthly"><span>07</span>月別格安旅行ランキング</a><a href="#weekend"><span>08</span>週末格安旅行</a>
+      <a href="#holidays"><span>09</span>連休格安旅行</a><a href="#budget-search"><span>10</span>予算別旅行検索</a><a href="#news"><span>11</span>新規就航・増便速報</a><a href="#airlines"><span>12</span>航空会社別セール情報</a>
+      <a href="#drops"><span>13</span>値下がりランキング</a><a href="#ending"><span>14</span>まもなく終了するセール</a><a href="#routes"><span>15</span>全国直行便図鑑</a><a href="#coverage"><span>16</span>データ収集状況</a>
+    </div>
+  </div></section>
+  <div class="shell editorial-grid">
+    <section class="section tile" id="airports"><div class="section-eyebrow"><span>02</span> AIRPORTS</div><h2>全国空港別航空券</h2><p>出発できる空港から探す。確認できた路線だけを表示します。</p><div class="chips" id="airport-picks"></div></section>
+    <section class="section tile" id="cities"><div class="section-eyebrow"><span>03</span> DESTINATIONS</div><h2>都市別航空券</h2><p>行き先から、日本のどの空港で乗れるかを見る。</p><div class="chips" id="city-picks"></div></section>
+    <section class="section tile forecast" id="forecast"><div class="section-eyebrow"><span>04</span> FARE FORECAST</div><h2>航空券予報</h2><p>購入時期と搭乗時期を分けて、過去の同条件の実績から予報します。</p><div id="forecast-results"></div></section>
+    <section class="section tile" id="calendar"><div class="section-eyebrow"><span>05</span> SALE CALENDAR</div><h2>セール年間カレンダー</h2><p>過去のセールを、発売開始月で見る。今後の告知ではありません。</p><div id="sale-calendar"></div></section>
+    <section class="section tile" id="history"><div class="section-eyebrow"><span>06</span> ARCHIVE</div><h2>過去最安値図鑑</h2><p>過去の公式発表額と日程別の販売価格を分けて掲載します。絶対的な過去最安を保証するものではありません。</p><div id="history-results"></div></section>
+    <section class="section tile" id="monthly"><div class="section-eyebrow"><span>07</span> MONTH RANKING</div><h2>月別格安旅行ランキング</h2><label class="small-select">搭乗月 <select id="month"><option value="">すべて</option></select></label><div id="month-results"></div></section>
+    <section class="section tile" id="weekend"><div class="section-eyebrow"><span>08</span> WEEKEND</div><h2>週末格安旅行</h2><p>土曜・日曜出発の確認済み価格です。片道・往復は各掲載の条件を確認してください。</p><div id="weekend-results"></div></section>
+    <section class="section tile" id="holidays"><div class="section-eyebrow"><span>09</span> LONG WEEKEND</div><h2>連休格安旅行</h2><p>連休の日付と販売価格を照合できた日程を掲載します。</p><div id="holiday-results"></div></section>
+    <section class="section tile" id="budget-search"><div class="section-eyebrow"><span>10</span> BUDGET FILTER</div><h2>予算別旅行検索</h2><p>円での掲載額を上限で絞り込めます。追加料金を含む総額の保証ではありません。</p><div class="chips" id="budget-picks"></div></section>
+    <section class="section tile" id="news"><div class="section-eyebrow"><span>11</span> ROUTE NEWS</div><h2>新規就航・増便速報</h2><p>航空会社・空港の公式発表を起点に、運航開始日と条件を確認します。</p><div id="news-results"></div></section>
+    <section class="section tile" id="airlines"><div class="section-eyebrow"><span>12</span> CARRIERS</div><h2>航空会社別セール情報</h2><p>航空会社を選ぶと、航空券速報と路線図鑑が絞り込まれます。</p><div class="chips" id="airline-picks"></div></section>
+    <section class="section tile" id="drops"><div class="section-eyebrow"><span>13</span> PRICE DROPS</div><h2>値下がりランキング</h2><p>同じ便・日程・運賃条件で確認した価格だけを比較します。</p><div id="drop-results"></div></section>
+    <section class="section tile" id="ending"><div class="section-eyebrow"><span>14</span> LAST CALL</div><h2>まもなく終了するセール</h2><p>公式の終了日時が確認でき、残り72時間以内のセールです。</p><div id="ending-results"></div></section>
+  </div>
+  <section class="section shell routes" id="routes"><div class="section-eyebrow"><span>15</span> NONSTOP DIRECTORY</div><h2>全国直行便図鑑</h2><p class="intro">出発空港・行き先・航空会社は、航空券速報の絞り込みと共通です。「到着都市」は市内の特定の空港への運航を示しません。空港・運航日は公式情報で確認してください。</p><a class="inline" href="#filters">絞り込みを変更する ↗</a><div id="route-results"></div></section>
+  <section class="coverage" id="coverage"><div class="shell section"><div class="section-eyebrow"><span>16</span> DATA STATUS</div><h2>データ収集状況</h2><p class="intro">掲載件数と、価格に使った根拠を公開します。未収集は「運航がない」「セールがない」という意味ではありません。</p>
+    <dl id="coverage-results" class="metric-list"></dl>
+    <h3>情報源</h3><div id="source-results"></div>
+    <h3>更新を追う</h3><p id="subscription">メルマガ・SNS配信は未接続です。登録受付を開始するまで、メールアドレスなどは収集しません。</p><div id="feeds"></div>
+  </div></section>
+</main>
+<footer class="footer"><div class="shell"><a class="brand" href="./"><img src="./mark.svg" alt="" width="26" height="26"><span>TOBIGORO<small>トビゴロ</small></span></a><p>掲載価格は購入時の価格を保証しません。税・手数料・手荷物などの扱いは、各航空会社の予約画面を確認してください。</p><a href="#hero-title">ページ先頭 ↑</a></div></footer>
+</body>
+</html>
