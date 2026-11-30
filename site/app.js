@@ -114,7 +114,7 @@
     from: $('from').value, q: $('q').value, airline: $('airline').value, budget: Number($('budget').value), scope:$('scope').value, trip:$('trip').value, kind:$('kind').value
   });
   const matches = (row, f, prices) => (!f.from || row.from === f.from) && (!f.airline || row.airline === f.airline) && (!f.scope || scope(row) === f.scope)
-    && (!f.q || row.to === f.q)
+    && (!f.q || row.to === f.q || (f.q.startsWith('CITY-') && !cityOnly(row) && (flights.airports.get(f.q)?.airportCandidates ?? []).includes(row.to)))
     && (!prices || ((!f.budget || (yen(row) && row.price <= f.budget)) && (!f.trip || row.tripType===f.trip) && (!f.kind || row.kind===f.kind)));
   const routeRow = row => {
     const li = el('li'), id = el('span',code(row.from) + ' → ' + (cityOnly(row)?'都市':code(row.to)),'flight'), label = el('div',town(row));
@@ -361,7 +361,7 @@
     const now = currentOffers(), official=now.filter(sale), itinerary=now.filter(exactLive);
     const dataDate=dataset.meta?.checkedAt || dataset.meta?.updatedAt || dataset.updatedAt || dataset.checkedAt || dataset.builtAt || '';
     byId('data-date').textContent = date(dataDate) ? 'データ更新 '+shortTime(dataDate) : (failed?'データ取得不可':'掲載データの概要');
-    const contrasts = [japaneseOrigins().length,unique(dataset.routes.filter(r=>r.from&&r.to).map(routeId)),unique([...official,...activeCampaigns()].map(activeSaleGroup)),unique(itinerary.map(itineraryId))];
+    const contrasts = [japaneseOrigins().length,dataset.coverage?.directionalMarkets ?? unique(dataset.routes.filter(r=>r.from&&r.to).map(routeId)),unique([...official,...activeCampaigns()].map(activeSaleGroup)),unique(itinerary.map(itineraryId))];
     ['count-airports','count-routes','count-sales','count-observed'].forEach((id,index)=>{byId(id).textContent=failed?'–':fmt.format(contrasts[index]);});
     const metrics = [
       ['収集対象の日本の出発空港',contrasts[0]+' 空港'],['路線を確認した出発空港',unique(dataset.routes.filter(r=>r.from&&r.to).map(r=>r.from))+' 空港'],['収録した航空会社',flights.airlines.size+' 社'],['把握済みの直行区間（方向別。都市単位を含む）',contrasts[1]+' 区間'],

@@ -49,10 +49,13 @@ try{
         assert.match(await p.title(),/トビゴロ/);
         assert.equal(await p.locator('html').getAttribute('lang'),'ja');
         assert.ok(await p.locator('main').isVisible());
+        assert.match(await p.locator('.hero-copy').innerText(),/日本発の直行便だけ.*[\s\S]*乗り継ぎ便は載せません/);
+        assert.match(await p.locator('#board .intro').innerText(),/公式セール.*搭乗日を指定/);
         const from=p.locator('#from');
         await from.locator('option[value="'+airCode+'"]').waitFor({state:'attached',timeout:10_000});
         await from.selectOption(airCode);
         assert.equal(await from.inputValue(),airCode);
+        assert.equal(await p.locator('#count-routes').innerText(),new Intl.NumberFormat('ja-JP').format(catalog.coverage.directionalMarkets));
         const routes=p.locator('#route-results .route-group .flight');
         await routes.first().waitFor({timeout:5_000});
         assert.ok((await routes.allTextContents()).every(x=>x.startsWith(airCode+' ')),'origin filter did not limit route rows');
