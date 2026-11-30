@@ -70,7 +70,7 @@
     <p class="intro">公式が告知した最低額と、日程を指定して確認した販売価格を区別します。掲載額が予算内でも、追加料金で総額が上がる場合があります。</p>
     <form class="filters" id="filters" aria-label="航空券と路線の絞り込み">
       <label>出発空港<select name="from" id="from"><option value="">すべての空港</option></select></label>
-      <label>行き先<input type="search" name="q" id="destination" placeholder="地名・空港コード"></label>
+      <label>行き先<select name="q" id="destination" aria-describedby="filter-note"><option value="">すべての行き先</option></select></label>
       <label>航空会社<select name="airline" id="carrier"><option value="">すべての航空会社</option></select></label>
       <label>掲載額の上限<select name="budget" id="budget"><option value="">指定なし</option><option value="5000">5,000円</option><option value="10000">1万円</option><option value="20000">2万円</option><option value="30000">3万円</option><option value="50000">5万円</option><option value="100000">10万円</option></select></label>
       <fieldset class="segments"><legend>路線区分</legend><label><input type="radio" name="scope" value="" checked> すべて</label><label><input type="radio" name="scope" value="domestic"> 国内線</label><label><input type="radio" name="scope" value="international"> 国際線</label></fieldset>
@@ -80,6 +80,7 @@
       </div></details>
       <div class="filter-actions"><button class="reset" type="reset">絞り込みを解除</button><button id="share-filter" class="reset" type="button">この条件を共有</button></div>
       <div class="share-fallback" id="share-fallback" hidden><label>共有リンク<input id="share-url" type="url" readonly></label></div>
+      <p class="filter-status" id="filter-note">出発空港を選ぶと、掲載中の直行便の行き先だけが出ます。空席の有無は航空会社でご確認ください。</p>
       <p class="filter-status" id="share-status" role="status" hidden></p>
     </form>
     <div id="data-warning" role="status" hidden class="warning"></div>

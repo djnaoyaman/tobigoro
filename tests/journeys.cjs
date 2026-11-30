@@ -7,7 +7,7 @@ const app=process.env.TOBIGORO_URL||"http://127.0.0.1:8891/tobigoro/";
   const use=async (date)=>{const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await p.clock.setFixedTime(new Date(date));await p.goto(app);await p.waitForFunction(()=>document.querySelector('#from').options.length>2);return p;};
   const p=await use("2026-12-01T02:00:00+09:00");
   await p.locator('#from').selectOption('NRT');
-  await p.locator('#destination').fill('台北');
+  await p.locator('#destination').selectOption('CITY-TPE');
   assert.match(await p.locator('#offers').innerText(),/64,000/);
   assert.match(await p.locator('#offers').innerText(),/往復/);
   assert.match(await p.locator('#offers').innerText(),/施設使用料など別/);

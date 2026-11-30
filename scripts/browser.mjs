@@ -28,7 +28,12 @@ if(!url){
 }
 try{
   const catalog=await (await fetch(new URL('data/catalog.json',url))).json();
-  const airCode=catalog.routes[0]?.from??catalog.airports[0]?.code;
+  const firstRoute=catalog.routes[0];
+  const airCode=firstRoute.from, destination=firstRoute.to, carrier=firstRoute.airline;
+  const allowedDestinations=[...new Set([...catalog.routes,...catalog.offers]
+    .filter(r=>r.from===airCode && (catalog.routes.includes(r) ||
+      (Date.parse(r.saleStart)<=Date.now() && Date.parse(r.saleEnd)>=Date.now())))
+    .map(r=>r.to))].sort();
   const bad=[];
   const checkExtraneous=page=>page.on('response',r=>{if(new URL(r.url()).origin===new URL(url).origin&&r.status()>=400) bad.push(r.status()+' '+r.url());});
   for(const name of (process.env.BROWSERS??'chromium,webkit').split(',')){
@@ -51,13 +56,27 @@ try{
         const routes=p.locator('#route-results .route-group .flight');
         await routes.first().waitFor({timeout:5_000});
         assert.ok((await routes.allTextContents()).every(x=>x.startsWith(airCode+' ')),'origin filter did not limit route rows');
-        await p.locator('#destination').fill('ZZZZ-NOMATCH-TEST');
-        assert.equal(await p.locator('#destination').inputValue(),'ZZZZ-NOMATCH-TEST');
-        assert.match(await p.locator('#route-results .empty').textContent(),/この条件/);
-        assert.equal(await p.locator('#offers article').count(),0);
+        const choices=field=>p.locator(field+' option').evaluateAll(items=>items.map(x=>x.value).filter(Boolean).sort());
+        assert.deepEqual(await choices('#destination'),allowedDestinations,'destination list must equal routes from the selected origin');
+        await p.locator('#destination').selectOption(destination);
+        assert.equal(await p.locator('#destination').inputValue(),destination);
+        assert.equal(new URL(p.url()).searchParams.get('q'),destination);
+        assert.ok((await choices('#carrier')).includes(carrier));
+        const incompatible=catalog.routes.find(r=>r.from!==airCode&&!allowedDestinations.includes(r.to));
+        assert.ok(incompatible && !(await choices('#destination')).includes(incompatible.to));
+        await p.locator('#carrier').selectOption(carrier);
+        assert.ok((await routes.allTextContents()).every(x=>x.startsWith(airCode+' ')));
+        const chosenScope=firstRoute.scope;
+        if(chosenScope) {
+          const otherScope=chosenScope==='domestic'?'international':'domestic';
+          assert.equal(await p.locator('input[name=scope][value="'+otherScope+'"]').isEnabled(),false);
+        }
+        await p.locator('#budget').selectOption('5000');
+        assert.equal(await p.locator('#destination').inputValue(),destination,'budget must not hide valid routes');
         const reset=p.locator('button[type="reset"]');
         if(width<500)await reset.tap();else await reset.click();
-        assert.equal(await p.locator('#destination').inputValue(),'');
+        await p.waitForFunction(()=>!document.querySelector('#destination').value&&!new URLSearchParams(location.search).has('from'));
+        assert.equal(await p.locator('#carrier').inputValue(),'');
         await routes.first().waitFor({timeout:5_000});
         assert.equal(new URL(p.url()).searchParams.has('from'),false);
         const metrics=await p.evaluate(()=>({page:document.documentElement.scrollWidth, viewport:innerWidth}));
@@ -70,15 +89,18 @@ try{
         const resume=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
       const saved=new URL(url);
       saved.searchParams.set('from',airCode);
+      saved.searchParams.set('q',firstRoute.destination); // legacy shared links used names, not IDs
       saved.hash='board';
       await resume.goto(saved.href,{waitUntil:'domcontentloaded'});
       const visibleRoutes=resume.locator('#route-results .route-group .flight');
       await visibleRoutes.first().waitFor({timeout:5_000});
       assert.equal(await resume.locator('#from').inputValue(),airCode);
+      assert.equal(await resume.locator('#destination').inputValue(),destination);
       assert.ok((await visibleRoutes.allTextContents()).every(x=>x.startsWith(airCode+' ')));
       await resume.reload({waitUntil:'domcontentloaded'});
       await visibleRoutes.first().waitFor({timeout:5_000});
       assert.equal(await resume.locator('#from').inputValue(),airCode);
+      assert.equal(await resume.locator('#destination').inputValue(),destination);
       assert.equal(new URL(resume.url()).hash,'#board');
       const missing=await resume.goto(new URL('this-page-does-not-exist/verify-deep-path',url).href);
       assert.equal(missing?.status(),404);

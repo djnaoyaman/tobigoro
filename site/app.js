@@ -111,10 +111,10 @@
     return card;
   };
   const getFilter = () => ({
-    from: $('from').value, q: normalize($('q').value), airline: $('airline').value, budget: Number($('budget').value), scope:$('scope').value, trip:$('trip').value, kind:$('kind').value
+    from: $('from').value, q: $('q').value, airline: $('airline').value, budget: Number($('budget').value), scope:$('scope').value, trip:$('trip').value, kind:$('kind').value
   });
   const matches = (row, f, prices) => (!f.from || row.from === f.from) && (!f.airline || row.airline === f.airline) && (!f.scope || scope(row) === f.scope)
-    && (!f.q || normalize([town(row),row.to,row.destinationCity,row.city,row.country,row.countryName,aliases(row)].filter(Boolean).join(' ')).includes(f.q))
+    && (!f.q || row.to === f.q)
     && (!prices || ((!f.budget || (yen(row) && row.price <= f.budget)) && (!f.trip || row.tripType===f.trip) && (!f.kind || row.kind===f.kind)));
   const routeRow = row => {
     const li = el('li'), id = el('span',code(row.from) + ' → ' + (cityOnly(row)?'都市':code(row.to)),'flight'), label = el('div',town(row));
@@ -164,19 +164,85 @@
     ['from','q','airline','budget','scope','trip','kind'].forEach(key=>{if(f[key])p.set(key,f[key]);});
     return p;
   };
+  // The route controls share one inventory. Price filters narrow only airfare
+  // results: a route with no published price is still a valid route.
+  const routeFilters = ['from','q','airline','scope'];
+  const filterRows = () => [...dataset.routes,...currentOffers()]
+    .filter(row=>row.from && row.to && row.isDirect!==false && flights.airports.has(row.from) && isJapaneseOrigin(flights.airports.get(row.from)));
+  const initialLabels = {from:'すべての空港',q:'すべての行き先',airline:'すべての航空会社'};
+  const optionsFor = (rows, key) => {
+    const options = new Map();
+    for(const row of rows) {
+      const value=key==='q'?row.to:row[key];
+      if(!value || options.has(value))continue;
+      const label=key==='from'?origin(row)+' ('+value+')':key==='airline'?carrier(row)
+        :town(row)+' ('+(cityOnly(row)?'都市／'+code(value):code(value))+')';
+      options.set(value,{value,label,row});
+    }
+    return [...options.values()].sort((a,b)=>a.label.localeCompare(b.label,'ja')||a.value.localeCompare(b.value));
+  };
+  const forFilter = (rows, filter, ignore) => rows.filter(r=>matches(r,{...filter,[ignore]:''},false));
+  function rebuildChoices(wanted=getFilter(), preferred) {
+    const inventory=filterRows(), selection={from:'',q:'',airline:'',scope:''};
+    const order=preferred&&routeFilters.includes(preferred)?[preferred,...routeFilters.filter(key=>key!==preferred)]:routeFilters;
+    for(const key of order) {
+      const value=wanted[key];
+      if(value && forFilter(inventory,{...selection,[key]:value}).length)selection[key]=value;
+    }
+    for(const key of ['from','q','airline']) {
+      const field=$(key), options=optionsFor(forFilter(inventory,selection,key),key);
+      const signature=JSON.stringify(options.map(({value,label})=>[value,label]));
+      if(field.dataset.choices!==signature) {
+        const initial=el('option',initialLabels[key]);initial.value='';initial.defaultSelected=true;
+        field.replaceChildren(initial,...options.map(({value,label})=>{const option=el('option',label);option.value=value;return option;}));
+        field.dataset.choices=signature;
+      }
+      field.value=selection[key];
+      field.disabled=!options.length;
+    }
+    form.querySelectorAll('[name=scope]').forEach(radio=>{
+      radio.disabled=!!radio.value&&!forFilter(inventory,{...selection,scope:radio.value}).length;
+      radio.checked=radio.value===selection.scope;
+    });
+    const airports=optionsFor(forFilter(inventory,selection,'from'),'from');
+    const cities=optionsFor(forFilter(inventory,selection,'q'),'q');
+    const airlines=optionsFor(forFilter(inventory,selection,'airline'),'airline');
+    byId('filter-note').textContent=selection.from
+      ? fmt.format(cities.length)+' 件の行き先を選べます（掲載中の直行便）。空席は航空会社でご確認ください。'
+      : '出発空港を選ぶと、掲載中の直行便の行き先だけが出ます。空席の有無は航空会社でご確認ください。';
+    chipGroup('airport-picks',airports,x=>chip(origin(x.row),'from',x.value,x.value),'掲載中の出発空港はありません。');
+    chipGroup('city-picks',cities,x=>chip(town(x.row),'q',x.value,cityOnly(x.row)?'都市':code(x.value)),'掲載中の行き先はありません。');
+    chipGroup('airline-picks',airlines,x=>chip(carrier(x.row),'airline',x.value,x.value),'掲載中の航空会社はありません。');
+  }
+  function legacyDestination(value,wanted) {
+    const rows=forFilter(filterRows(),{...wanted,q:''},'q');
+    const same=rows.find(r=>normalize(r.to)===normalize(value));
+    if(same)return same.to;
+    const exact=rows.filter(r=>[town(r),code(r.to),r.destinationCity,r.city].some(v=>v&&normalize(v)===normalize(value)));
+    const ids=[...new Set(exact.map(row=>row.to))];
+    if(ids.length===1)return ids[0];
+    if(ids.length>1)return ids.find(id=>id.startsWith('CITY-'))||'';
+    const search=normalize(value);
+    const partial=[...new Set(rows.filter(r=>normalize([town(r),r.to,r.destinationCity,r.city,r.country,r.countryName,aliases(r)].filter(Boolean).join(' ')).includes(search)).map(r=>r.to))];
+    return partial.length===1?partial[0]:'';
+  }
   const applyQuery = () => {
     const p=new URLSearchParams(location.search);
-    for (const key of ['from','q','airline','budget','scope','trip','kind']) {
-      const val = p.get(key) || '';
-      if (key==='scope') $('scope').value=['domestic','international'].includes(val)?val:'';
-      else if ($(key).tagName === 'SELECT') {if ([...$(key).options].some(o=>o.value===val)) $(key).value=val;}
-      else $(key).value=val.slice(0,80);
-    }
+    const wanted=Object.fromEntries(routeFilters.map(key=>[key,(p.get(key)||'').slice(0,80)]));
+    if(wanted.q)wanted.q=legacyDestination(wanted.q,wanted);
+    rebuildChoices(wanted);
+    for(const key of ['budget','trip','kind'])$(key).value=p.get(key)||'';
     if($('trip').value||$('kind').value)byId('filter-more').open=true;
   };
-  const sync = () => {const params=query().toString();try{history.replaceState(null,'',location.pathname+(params?'?'+params:'')+location.hash);}catch{}currentLimit=18;offerLimit=8;update();};
+  const sync = preferred => {
+    if(!loaded)return;
+    rebuildChoices(getFilter(),preferred);
+    const params=query().toString();
+    try{history.replaceState(null,'',location.pathname+(params?'?'+params:'')+location.hash);}catch{}
+    currentLimit=18;offerLimit=8;update();
+  };
   form.addEventListener('submit',event=>{event.preventDefault();sync();});
-  form.addEventListener('input',sync);
+  form.addEventListener('change',event=>{if(routeFilters.includes(event.target.name)||['budget','trip','kind'].includes(event.target.name))sync(event.target.name);});
   form.addEventListener('reset',()=>setTimeout(sync,0));
   byId('share-filter').addEventListener('click',async()=>{
     const status=byId('share-status'), fallback=byId('share-fallback');
@@ -192,7 +258,7 @@
     if(hint) link.prepend(el('b',hint),' ');
     link.addEventListener('click',event=>{
       if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
-      event.preventDefault();$(key).value=value;location.hash='#board';sync();const heading=byId('board-heading');heading.tabIndex=-1;heading.focus({preventScroll:true});
+      event.preventDefault();$(key).value=value;location.hash='#board';sync(key);const heading=byId('board-heading');heading.tabIndex=-1;heading.focus({preventScroll:true});
     });
     return link;
   }
@@ -216,15 +282,7 @@
   for(let m=1;m<=12;m++){const option=el('option',m+'月');option.value=String(m).padStart(2,'0');byId('month').append(option);}
   byId('month').addEventListener('change',monthly);
   function editorial() {
-    const airports=japaneseOrigins();
-    const airlines=[...flights.airlines.values()];
-    for(const airport of airports){const opt=el('option',airport.name+' ('+airport.code+')');opt.value=airport.code;$('from').append(opt);}
-    for(const line of airlines){const opt=el('option',line.name);opt.value=line.code;$('airline').append(opt);}
     applyQuery();
-    chipGroup('airport-picks',airports,x=>chip(x.name,'from',x.code,x.code),'出発空港は確認できた順に追加します。');
-    const cities=[...new Map(dataset.routes.filter(r=>r.to).map(r=>[town(r),r])).values()].sort((a,b)=>town(a).localeCompare(town(b),'ja'));
-    chipGroup('city-picks',cities,x=>chip(town(x),'q',town(x),cityOnly(x)?'都市':code(x.to)),'行き先は確認できた順に追加します。');
-    chipGroup('airline-picks',airlines,x=>chip(x.name,'airline',x.code,x.code),'航空会社を準備中です。');
     const budgets=[5000,10000,20000,30000,50000,100000];
     byId('budget-picks').replaceChildren(...budgets.map(p=>chip(fmt.format(p)+'円以下','budget',String(p))));
     const sales=evidenceSales();
@@ -360,7 +418,7 @@
     const signature=[...currentOffers(),...activeCampaigns()].map(row=>row.id||activeSaleGroup(row)).join('\n');
     if(signature===activeSignature)return;
     activeSignature=signature;
-    update();coverage();
+    sync();coverage();
     endingSoon();
     monthly();
   }
