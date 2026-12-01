@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "approved": true,
+  "verifiedAt": "2026-12-02T08:42:00+09:00",
+  "source": "https://www.centrair.jp/news/1341957_1781.html",
+  "evidence": "中部国際空港の就航発表。12月1日開始の日本発直行便5J5011のみを登録。価格データは追加しない。",
+  "changes": [
+    {
+      "section": "routes",
+      "operation": "add",
+      "value": {
+        "id": "NGO-CEB-5J",
+        "from": "NGO",
+        "to": "CEB",
+        "destination": "セブ",
+        "region": "アジア",
+        "airline": "5J",
+        "source": "https://www.centrair.jp/news/1341957_1781.html",
+        "status": "carrier-listed",
+        "isDirect": true,
+        "validFrom": "2026-12-01",
+        "destinationScope": "airport",
+        "sourceBasis": "中部国際空港発表。2026年12月1日就航、火・木・土・日の週4便。5J5011、T2 08:15発、12:35着（現地時刻）。",
+        "weeklyFlights": 4,
+        "countryName": "フィリピン",
+        "scope": "international"
+      }
+    }
+  ]
+}
