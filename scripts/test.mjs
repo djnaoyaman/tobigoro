@@ -31,9 +31,14 @@ test('build, entry point and data payload', async()=>{
   assert.ok((await stat('dist/data/catalog.json')).isFile());
   const c=JSON.parse(await read('data/catalog.json'));
   const health=JSON.parse(await read('data/health.json'));
-  const result=applyApprovedUpdates(validateCatalog(c),await readApprovedUpdates(),Date.parse(health.builtAt));
+  const at=Date.parse(health.builtAt);
+  // dist already includes the reviewed deltas. Replay only from the immutable source.
+  const result=applyApprovedUpdates(await readCatalog(),await readApprovedUpdates(),at);
   assert.deepEqual(health.approvedUpdates,result.audit);
-  assert.deepEqual(health.metrics,summarize(c,Date.parse(health.builtAt)));
+  assert.deepEqual(c.routes,result.catalog.routes);
+  assert.deepEqual(c.history,result.catalog.history);
+  assert.deepEqual(c.offers,result.catalog.offers.map(o=>o.kind==='official-sale'?{...o,status:saleState(o,at)}:o));
+  assert.deepEqual(health.metrics,summarize(c,at));
   assert.equal(health.syntheticPrices,false);
 });
 test('SEO & local asset path integrity on GitHub Pages subpath',async()=>{
