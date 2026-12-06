@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "approved": true,
+  "verifiedAt": "2026-12-06T18:35:00+09:00",
+  "source": "https://www.matsuyama-air-int.jp/2026/10/16/post-7249/",
+  "evidence": "空港国際線の就航発表。定期RF363、松山17:25発、清州19:00着（現地時刻）、火・木・土。",
+  "changes": [
+    {
+      "section": "routes",
+      "operation": "add",
+      "value": {
+        "id": "MYJ-CJJ-RF",
+        "to": "CJJ",
+        "destination": "清州",
+        "region": "アジア",
+        "airline": "RF",
+        "source": "https://www.matsuyama-air-int.jp/2026/10/16/post-7249/",
+        "status": "scheduled",
+        "isDirect": true,
+        "validFrom": "2027-01-02",
+        "destinationScope": "airport",
+        "sourceBasis": "空港国際線の就航発表。定期RF363、松山17:25発、清州19:00着（現地時刻）、火・木・土。",
+        "weeklyFlights": 3,
+        "countryName": "韓国",
+        "scope": "international",
+        "from": "MYJ"
+      }
+    }
+  ]
+}

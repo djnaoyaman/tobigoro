@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "approved": true,
+  "verifiedAt": "2026-12-06T18:35:00+09:00",
+  "source": "https://japan.united.com/ctssfocp2/",
+  "evidence": "ユナイテッド航空の日本向け発表。UA235、新千歳16:15発、サンフランシスコ08:20着（現地時刻）、月・木・土。最終運航日は資料間で異なるため記載しない。",
+  "changes": [
+    {
+      "section": "routes",
+      "operation": "add",
+      "value": {
+        "id": "CTS-SFO-UA",
+        "to": "SFO",
+        "destination": "サンフランシスコ",
+        "region": "北米",
+        "airline": "UA",
+        "source": "https://japan.united.com/ctssfocp2/",
+        "status": "scheduled",
+        "isDirect": true,
+        "validFrom": "2026-12-12",
+        "destinationScope": "airport",
+        "sourceBasis": "ユナイテッド航空の日本向け発表。UA235、新千歳16:15発、サンフランシスコ08:20着（現地時刻）、月・木・土。最終運航日は資料間で異なるため記載しない。",
+        "weeklyFlights": 3,
+        "countryName": "アメリカ",
+        "scope": "international",
+        "from": "CTS"
+      }
+    }
+  ]
+}
