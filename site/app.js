@@ -119,6 +119,10 @@
   const routeRow = row => {
     const li = el('li'), id = el('span',code(row.from) + ' → ' + (cityOnly(row)?'都市':code(row.to)),'flight'), label = el('div',town(row));
     label.append(el('span',origin(row) + ' 発 ／ ' + carrier(row) + (cityOnly(row) ? ' ／ 到着空港は未特定' : ''),'carrier'));
+    if (row.status==='scheduled' && date(row.validFrom)) {
+      const prefix=Date.now()<at(row.validFrom)?'運航開始予定：':'発表された開始日：';
+      label.append(el('span',prefix+asDate(row.validFrom),'carrier'));
+    }
     const href = usableSource(row);
     const citation=href?a((new URL(href).hostname.endsWith('mlit.go.jp')?'国土交通省':'出典')+' ↗',href):el('span','未確認','small-note');
     if(href)citation.setAttribute('aria-label',origin(row)+'から'+town(row)+'、'+carrier(row)+'の'+(new URL(href).hostname.endsWith('mlit.go.jp')?'国土交通省の出典':'公式出典')+'（新しいタブ）');

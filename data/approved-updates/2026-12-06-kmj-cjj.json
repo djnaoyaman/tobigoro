@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "approved": true,
+  "verifiedAt": "2026-12-06T18:35:00+09:00",
+  "source": "https://www.kumamoto-airport.co.jp/timetable-int/",
+  "evidence": "空港の12月時刻表。定期RF361、熊本16:30発、清州18:10着（現地時刻）、月・水・金。12月22日のRF3601は臨時便で別。",
+  "changes": [
+    {
+      "section": "routes",
+      "operation": "add",
+      "value": {
+        "id": "KMJ-CJJ-RF",
+        "to": "CJJ",
+        "destination": "清州",
+        "region": "アジア",
+        "airline": "RF",
+        "source": "https://www.kumamoto-airport.co.jp/timetable-int/",
+        "status": "scheduled",
+        "isDirect": true,
+        "validFrom": "2026-12-23",
+        "destinationScope": "airport",
+        "sourceBasis": "空港の12月時刻表。定期RF361、熊本16:30発、清州18:10着（現地時刻）、月・水・金。12月22日のRF3601は臨時便で別。",
+        "weeklyFlights": 3,
+        "countryName": "韓国",
+        "scope": "international",
+        "from": "KMJ"
+      }
+    }
+  ]
+}
