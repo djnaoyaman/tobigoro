@@ -1,0 +1,81 @@
+{
+  "version": "2.3.0",
+  "site_url": "https://djnaoyaman.github.io/tobigoro/",
+  "public_root": "site",
+  "source_mode": "generated",
+  "authority": "site/, data/catalog.json, data/approved-updates and scripts/ are authoritative. dist/ exists only in Actions. Replay the previous live clock and source checks, then compare full independent builds and the delivered artifact.",
+  "analytics_mode": "consent",
+  "loader": "mina-measure.js",
+  "source": [
+    "data/README.md",
+    "data/approved-updates/2026-12-02-centrair-cebu.json",
+    "data/approved-updates/2026-12-02-trinity-dec26.json",
+    "data/approved-updates/2026-12-06-cts-sfo.json",
+    "data/approved-updates/2026-12-06-jal-amami.json",
+    "data/approved-updates/2026-12-06-kmj-cjj.json",
+    "data/approved-updates/2026-12-06-myj-cjj.json",
+    "data/build-seed.py",
+    "data/catalog.json",
+    "scripts/OPERATIONS.md",
+    "scripts/QA.md",
+    "scripts/approved-updates.mjs",
+    "scripts/browser.mjs",
+    "scripts/build.mjs",
+    "scripts/catalog.mjs",
+    "scripts/launch-pack.mjs",
+    "scripts/live-check.mjs",
+    "scripts/mina-measure.cjs",
+    "scripts/mlit-index.mjs",
+    "scripts/source-check.mjs",
+    "scripts/test.mjs"
+  ],
+  "exclude": [],
+  "samples": [
+    "404.html"
+  ],
+  "control": [
+    "index.html"
+  ],
+  "required_files": [
+    "app.js",
+    "index.html",
+    "mark.svg",
+    "mina-consent.css",
+    "mina-measure.js",
+    "og.png",
+    "style.css"
+  ],
+  "required_repo_files": [
+    "data/README.md",
+    "data/approved-updates/2026-12-02-centrair-cebu.json",
+    "data/approved-updates/2026-12-02-trinity-dec26.json",
+    "data/approved-updates/2026-12-06-cts-sfo.json",
+    "data/approved-updates/2026-12-06-jal-amami.json",
+    "data/approved-updates/2026-12-06-kmj-cjj.json",
+    "data/approved-updates/2026-12-06-myj-cjj.json",
+    "data/build-seed.py",
+    "data/catalog.json",
+    "scripts/OPERATIONS.md",
+    "scripts/QA.md",
+    "scripts/approved-updates.mjs",
+    "scripts/browser.mjs",
+    "scripts/build.mjs",
+    "scripts/catalog.mjs",
+    "scripts/launch-pack.mjs",
+    "scripts/live-check.mjs",
+    "scripts/mina-measure.cjs",
+    "scripts/mlit-index.mjs",
+    "scripts/source-check.mjs",
+    "scripts/test.mjs",
+    "tests/journeys.cjs",
+    "tests/pack-review.mjs",
+    "tests/release-browser.cjs",
+    ".github/workflows/pages.yml"
+  ],
+  "build_commands": [
+    [
+      "node",
+      "scripts/build.mjs"
+    ]
+  ]
+}
