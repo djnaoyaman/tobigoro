@@ -28,6 +28,7 @@ jobs:
         run: node scripts/source-check.mjs
       - run: node scripts/build.mjs
       - run: node --test scripts/test.mjs
+      - run: node scripts/mina-measure.cjs
       - if: github.event_name == 'pull_request' || github.event_name == 'push'
         name: Check interface in Chromium and WebKit
         run: |
