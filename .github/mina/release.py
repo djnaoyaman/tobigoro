@@ -85,12 +85,8 @@ def run(tmp):
         raise RuntimeError('No verified deployment')
     base=os.environ['BASE_SHA']
     prev=checkout(base,tmp/'prior')
-    if os.environ['GITHUB_EVENT_NAME']=='pull_request':
-        old,_=verify_live(prev)
-        when=json.loads(old['data/health.json'])['builtAt']
-    else:
-        when=datetime.now(timezone.utc).isoformat()
-        old=build(prev,when)
+    old,_=verify_live(prev)
+    when=json.loads(old['data/health.json'])['builtAt']
     new=build(Path.cwd(),when)
     compare(old,new)
     if os.environ['LEVEL']=='4':

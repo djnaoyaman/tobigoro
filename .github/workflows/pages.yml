@@ -14,6 +14,78 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && github.ref || 'tobigoro-pages' }}
   cancel-in-progress: false
 jobs:
+  publication-contract:
+    name: MINA publication contract
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm the exact live base and detect competing changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        id: production
+        run: python3 .github/mina/production.py
+      - name: Route checks by the complete change
+        id: risk
+        env:
+          BASE_SHA: ${{ steps.production.outputs.base }}
+        run: python3 .github/mina/risk.py --base "$BASE_SHA"
+      - name: Require a valid routing decision
+        env:
+          LEVEL: ${{ steps.risk.outputs.level }}
+          RASTER: ${{ steps.risk.outputs.raster }}
+        run: |
+          case "$LEVEL" in 1|2|3|4) ;; *) exit 1 ;; esac
+          case "$RASTER" in true|false) ;; *) exit 1 ;; esac
+      - name: Verify routing and failure cases in disposable repositories
+        if: steps.risk.outputs.level == '4'
+        run: python3 .github/mina/test_risk.py
+      - name: Fault injection
+        run: python3 .github/mina/publish_guard.py --self-test
+      - name: Compare publication to the exact base commit
+        env:
+          BASE_SHA: ${{ steps.production.outputs.base }}
+          LEVEL: ${{ steps.risk.outputs.level }}
+        run: python3 .github/mina/publish_guard.py --base "$BASE_SHA" --report "$RUNNER_TEMP/mina-publication-report.json"
+      - name: Install decoder for changed images
+        if: steps.risk.outputs.raster == 'true'
+        run: python3 -m pip install Pillow
+      - name: Verify measurement policy and inspect affected pages and images
+        env:
+          LEVEL: ${{ steps.risk.outputs.level }}
+        run: python3 .github/mina/check.py "$LEVEL"
+      - name: Confirm catalog, consent and exclusion rules
+        run: node --test scripts/test.mjs && node scripts/mina-measure.cjs
+      - name: Exercise the site in Chromium and WebKit without external requests
+        if: steps.risk.outputs.level == '3' || steps.risk.outputs.level == '4'
+        run: |
+          python3 -m pip install playwright==1.62.0
+          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; DPkg::Lock::Timeout "90";' | sudo tee /etc/apt/apt.conf.d/90mina-retry
+          python3 -m playwright install-deps chromium webkit
+          python3 -m playwright install chromium webkit
+          python3 .github/mina/browser.py
+      - name: Save audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mina-publication-report
+          path: |
+            ${{ runner.temp }}/mina-publication-report.json
+            ${{ runner.temp }}/mina-risk.json
+          if-no-files-found: warn
+          retention-days: 30
   build:
     timeout-minutes: 12
     runs-on: ubuntu-latest
@@ -42,7 +114,7 @@ jobs:
           retention-days: 1
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, publication-contract]
     timeout-minutes: 6
     runs-on: ubuntu-latest
     permissions:
@@ -58,3 +130,10 @@ jobs:
           test "$main_sha" = "$GITHUB_SHA"
       - id: deploy
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+  verify-live:
+    needs: deploy
+    if: needs.deploy.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mina-publication.yml
