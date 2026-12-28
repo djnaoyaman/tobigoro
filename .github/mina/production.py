@@ -15,17 +15,46 @@ def rev(ref):
 head=rev('HEAD')
 assert head==env['GITHUB_SHA']
 tip=api('branches/main')['commit']['sha']
-if env['GITHUB_EVENT_NAME']=='pull_request':
+kind=env['GITHUB_EVENT_NAME']
+if kind=='pull_request':
     pr=event['pull_request']
     current=api('pulls/'+str(event['number']))
     base=pr['base']['sha']
     assert current['state']=='open' and current['base']['ref']=='main'
     assert base==tip==current['base']['sha']==rev('HEAD^1'), 'main moved'
     assert pr['head']['sha']==current['head']['sha']==rev('HEAD^2'), 'candidate moved'
-else:
+elif kind=='push':
     base=event['before']
     assert head==tip==event['after'] and rev('HEAD^1')==base, 'unexpected main history'
+elif kind in ('schedule','workflow_dispatch'):
+    if env['GITHUB_REF']!='refs/heads/main' or head!=tip:
+        raise SystemExit('Only the current main can be republished')
+    base=None
+else:
+    raise SystemExit('Unrecognized publication event')
 runs=api('actions/workflows/pages.yml/runs?branch=main&per_page=100')['workflow_runs']
-deploys=[r for r in runs if r['event'] in ('push','schedule','workflow_dispatch') and r['head_sha']!=head]
-assert deploys and deploys[0]['conclusion']=='success' and deploys[0]['head_sha']==base,'Wait for the latest deployed main'
-print('Verified production base',base,deploys[0]['html_url'])
+for run in runs:
+    if str(run['id'])==env['GITHUB_RUN_ID'] or run['event'] not in ('push','schedule','workflow_dispatch'):
+        continue
+    if run['head_branch']!='main' or run['path']!='.github/workflows/pages.yml':
+        raise SystemExit('Unexpected Pages workflow')
+    if run['status']!='completed':
+        raise SystemExit('Other Pages release pending: '+run['html_url'])
+    result=api('actions/runs/'+str(run['id'])+'/jobs?per_page=100')
+    if result['total_count']!=len(result['jobs']):
+        raise SystemExit('Incomplete Pages jobs')
+    deployed=[j for j in result['jobs'] if j['name']=='deploy' and j['conclusion']=='success']
+    if not deployed:
+        continue
+    if len(deployed)!=1 or run['conclusion']!='success' or deployed[0]['head_sha']!=run['head_sha']:
+        raise SystemExit('Unverified last deployment: '+run['html_url'])
+    if base is None:
+        base=run['head_sha']
+    if base!=run['head_sha'] or rev(base)!=base:
+        raise SystemExit('Production differs from the expected base')
+    print('Production base:',base,run['html_url'],'candidate:',head)
+    with open(env['GITHUB_OUTPUT'],'a') as f:
+        print('base='+base,file=f)
+    break
+else:
+    raise SystemExit('No successful Pages baseline')
