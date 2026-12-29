@@ -27,7 +27,12 @@ def build(folder,when,health=None):
             (cache/'source-checks.json').write_text(json.dumps(health['sourceChecks'],ensure_ascii=False))
         if health['editionCheck'] is not None:
             (cache/'review-queue.json').write_text(json.dumps(health['editionCheck'],ensure_ascii=False))
-        env['GITHUB_EVENT_NAME']='schedule' if 'lastSuccessfulScheduledRun' in health else 'push'
+        snapshot=cache/'previous-health.json'
+        snapshot.write_text(json.dumps(health,ensure_ascii=False))
+        env['MINA_HEALTH_INPUT']=str(snapshot.resolve())
+        # Old generators need the original event. New ones replay the saved
+        # timestamp verbatim, including scheduled checks older than builtAt.
+        env['GITHUB_EVENT_NAME']='schedule' if health.get('lastSuccessfulScheduledRun')==when else 'push'
     subprocess.run(['node','scripts/build.mjs'],cwd=folder,env=env,check=True,timeout=90)
     root=folder/'dist'
     result={p.relative_to(root).as_posix():p.read_bytes() for p in root.rglob('*') if p.is_file()}
@@ -49,7 +54,13 @@ def verify_live(folder,minimum=None):
     identical({p:expected[p] for p in keys},actual)
     print('Live release',health['builtAt'],len(keys),'files',flush=True)
     return expected,len(keys)
+def preserve_checks(old,new):
+    before,after=(json.loads(x['data/health.json']) for x in (old,new))
+    for k in ('lastSuccessfulScheduledRun','sourceChecks','editionCheck'):
+        if not before.get(k) or before[k]!=after.get(k):
+            raise ValueError('Lost or changed previous check: '+k)
 def compare(old,new):
+    preserve_checks(old,new)
     assert not old.keys()-new.keys(),'Lost generated file'
     assert sitemap(old['sitemap.xml'])<=sitemap(new['sitemap.xml'])
     assert old['robots.txt']==new['robots.txt']
@@ -86,11 +97,12 @@ def run(tmp):
     base=os.environ['BASE_SHA']
     prev=checkout(base,tmp/'prior')
     old,_=verify_live(prev)
-    when=json.loads(old['data/health.json'])['builtAt']
-    new=build(Path.cwd(),when)
+    health=json.loads(old['data/health.json'])
+    when=health['builtAt']
+    new=build(Path.cwd(),when,health)
     compare(old,new)
     if os.environ['LEVEL']=='4':
-        other=build(checkout('HEAD',tmp/'repeat'),when)
+        other=build(checkout('HEAD',tmp/'repeat'),when,health)
         identical(new,other)
         print('Both independent builds match, including generated index and release catalog')
         for key in ['data/catalog.json','index.html']:
@@ -100,6 +112,12 @@ def run(tmp):
                 try: test(new,broken)
                 except (ValueError,AssertionError): pass
                 else: raise RuntimeError('Injected loss passed '+key)
-        print('Injected losses rejected')
+        for k in ('lastSuccessfulScheduledRun','sourceChecks','editionCheck'):
+            damaged=dict(health)
+            del damaged[k]
+            try: preserve_checks(new,{'data/health.json':json.dumps(damaged)})
+            except (KeyError,ValueError): pass
+            else: raise RuntimeError('Injected health loss passed '+k)
+        print('Injected losses rejected, including scheduled probe history')
 if __name__=='__main__':
     with TemporaryDirectory() as tmp: run(Path(tmp))

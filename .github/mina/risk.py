@@ -68,18 +68,28 @@ def broken_css(data,rel,site,paths):
     base=urljoin(site,rel)
     return Counter(path for ref in css_refs(data) if (path:=local(urljoin(base,ref),site)) is not None and path not in paths)
 
+UI_TAGS={'a','nav','label','summary','menu','output','legend','dialog'}
+UI_ROLES={'button','link','menu','menuitem','navigation','tab','switch','checkbox',
+          'radio','option','slider','combobox','listbox','treeitem','textbox','toolbar'}
+VOID_TAGS=set('area base br col embed hr img input link meta param source track wbr'.split())
+
 class Page(HTMLParser):
     def __init__(self,raw):
         super().__init__(convert_charrefs=False)
         self.shape=[]; self.text=[]; self.controls=[]; self.active=[]; self.refs=[]
         self.ids=set(); self.articles=0; self.robots=[]; self.canon=[]; self.tracking=[]
         self.base=''; self.locks=[]; self.body=False; self.targets=set(); self.fragments=set()
-        self.marks=set(); self.anchors=[]
+        self.marks=set(); self.anchors=[]; self.ui=[]
         self.original=raw; self.feed(raw); self.close()
     def handle_starttag(self,tag,attrs):
         a=dict(attrs); src=a.get('src') or ''; href=a.get('href') or ''
         token=self.get_starttag_text()
         self.shape.append(token)
+        # Track nested markup inside controls without removing text from loss checks.
+        if tag not in VOID_TAGS:
+            interactive=(tag in UI_TAGS or 'onclick' in a or 'tabindex' in a
+                         or UI_ROLES.intersection((a.get('role') or '').lower().split()))
+            if self.ui or interactive: self.ui.append(tag)
         if a.get('id'): self.marks.add(a['id'])
         if tag=='a' and a.get('name'): self.marks.add(a['name'])
         if tag in ('a','area') and '#' in href: self.anchors.append(href)
@@ -110,6 +120,8 @@ class Page(HTMLParser):
             self.refs.extend(x.strip().split()[0] for x in a['srcset'].split(',') if x.strip())
     def handle_endtag(self,tag):
         self.shape.append('</'+tag+'>')
+        if tag in self.ui:
+            del self.ui[len(self.ui)-1-self.ui[::-1].index(tag):]
         if tag=='body': self.body=False
         if tag in self.locks: self.locks.remove(tag)
     def handle_data(self,d):
@@ -120,6 +132,7 @@ class Page(HTMLParser):
             if 'script' in self.locks and TRACK.search(d):
                 self.controls.append(d); self.tracking.append('inline-measurement')
         else:
+            if self.ui: self.shape.append(('ui',d))
             self.shape.append(('text',bool(d.strip()))); self.text.append(d)
     def handle_decl(self,d): self.shape.append(('decl',d))
     def handle_comment(self,d): self.shape.append(('comment',d))
@@ -127,8 +140,8 @@ class Page(HTMLParser):
     def handle_charref(self,d): self.shape.append(('char',d))
     def missing(self,p,site,paths):
         base=urljoin(urljoin(site,p),self.base)
-        links={local(urljoin(base,x),site) for x in self.refs}
-        return {x for x in links if x is not None and x not in paths and x+'/index.html' not in paths}
+        links=(local(urljoin(base,x),site) for x in self.refs)
+        return Counter(x for x in links if x is not None and x not in paths and x+'/index.html' not in paths)
     def private(self):
         return any(re.search(r'\b(noindex|none)\b',x) for x in self.robots)
 def outside_articles(page):
@@ -208,7 +221,7 @@ def scan(base,head,profile,config):
             if rel is not None:
                 viewed.append(p)
                 anchor_edits[rel]=(prev,cur)
-                missing=cur.missing(rel,site,new_paths)-(prev.missing(rel,site,old_paths) if prev else set())
+                missing=cur.missing(rel,site,new_paths)-(prev.missing(rel,site,old_paths) if prev else Counter())
                 errors.extend('new broken reference: '+p+' -> '+x for x in sorted(missing))
                 if len(cur.canon)>1: errors.append('duplicate canonical: '+p)
                 if prev:
