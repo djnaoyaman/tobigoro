@@ -72,6 +72,8 @@ def compare(old,new):
             if f in old:
                 assert (a.canon,a.private(),a.tracking)==(b.canon,b.private(),b.tracking),f
                 assert b.ids<=a.ids and b.articles<=a.articles,f
+            assert not a.broken_social(f,prefix,new.keys())-b.broken_social(f,prefix,old.keys()),('broken social image',f)
+            assert {k for k,u in b.social if u}<={k for k,u in a.social if u},('removed social image',f)
             assert not a.missing(f,prefix,new.keys())-b.missing(f,prefix,old.keys()),f
             assert not (a.fragments-a.targets)-(b.fragments-b.targets),f
     before,after=[json.loads(x['data/catalog.json']) for x in (old,new)]
@@ -118,6 +120,21 @@ def run(tmp):
             try: preserve_checks(new,{'data/health.json':json.dumps(damaged)})
             except (KeyError,ValueError): pass
             else: raise RuntimeError('Injected health loss passed '+k)
+        import re
+        markup=new['index.html'].decode()
+        preview=re.compile(r'<meta\b[^>]*\b(?:property|name)=["\']og:image["\'][^>]*>',re.I)
+        matched=preview.search(markup)
+        assert matched and 'og.png' in matched[0], 'Missing real preview test target'
+        tag=matched[0]
+        for changed in (tag.replace('og.png','mina-missing-preview.png'), ''):
+            damaged={**new,'index.html':markup.replace(tag,changed,1).encode()}
+            try: compare(new,damaged)
+            except AssertionError as exc:
+                assert 'social image' in str(exc),exc
+            else: raise RuntimeError('Injected social image loss passed')
+        correct={**new,'index.html':markup.replace(tag,tag.replace('og.png','og.png?v=qa'),1).encode()}
+        compare(new,correct)
+        print('Generated social image fault injection and valid version checks passed')
         print('Injected losses rejected, including scheduled probe history')
 if __name__=='__main__':
     with TemporaryDirectory() as tmp: run(Path(tmp))

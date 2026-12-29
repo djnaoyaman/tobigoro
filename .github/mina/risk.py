@@ -79,7 +79,7 @@ class Page(HTMLParser):
         self.shape=[]; self.text=[]; self.controls=[]; self.active=[]; self.refs=[]
         self.ids=set(); self.articles=0; self.robots=[]; self.canon=[]; self.tracking=[]
         self.base=''; self.locks=[]; self.body=False; self.targets=set(); self.fragments=set()
-        self.marks=set(); self.anchors=[]; self.ui=[]
+        self.social=[]; self.marks=set(); self.anchors=[]; self.ui=[]
         self.original=raw; self.feed(raw); self.close()
     def handle_starttag(self,tag,attrs):
         a=dict(attrs); src=a.get('src') or ''; href=a.get('href') or ''
@@ -105,6 +105,10 @@ class Page(HTMLParser):
             self.articles+=1
             if a.get('id'): self.ids.add(a['id'])
         if tag=='base': self.base=href
+        if tag=='meta':
+            key=(a.get('property') or a.get('name') or '').strip().lower()
+            if key in ('og:image','og:image:url','og:image:secure_url','twitter:image','twitter:image:src'):
+                self.social.append((key.split(':')[0],(a.get('content') or '').strip()))
         if tag=='meta' and (a.get('name') or '').lower() in ('robots','googlebot'):
             self.robots.append((a.get('content') or '').lower())
         if tag=='link' and 'canonical' in (a.get('rel') or '').lower().split(): self.canon.append(href)
@@ -138,6 +142,18 @@ class Page(HTMLParser):
     def handle_comment(self,d): self.shape.append(('comment',d))
     def handle_entityref(self,d): self.shape.append(('entity',d))
     def handle_charref(self,d): self.shape.append(('char',d))
+    def broken_social(self,p,site,paths):
+        # Count separately from ordinary images so an existing broken img cannot mask a broken preview.
+        bad=Counter()
+        base=urljoin(urljoin(site,p),self.base)
+        for kind,raw in self.social:
+            url=urljoin(base,raw)
+            parts=urlsplit(url)
+            path=local(url,site)
+            if (not urlsplit(raw).path or parts.scheme not in ('https','http') or not parts.netloc
+                    or (path is not None and path not in paths)):
+                bad[kind,raw]+=1
+        return bad
     def missing(self,p,site,paths):
         base=urljoin(urljoin(site,p),self.base)
         links=(local(urljoin(base,x),site) for x in self.refs)
@@ -221,6 +237,13 @@ def scan(base,head,profile,config):
             if rel is not None:
                 viewed.append(p)
                 anchor_edits[rel]=(prev,cur)
+                broken=cur.broken_social(rel,site,new_paths)
+                if prev:
+                    broken-=prev.broken_social(rel,site,old_paths)
+                    for kind in sorted({k for k,u in prev.social if u}-{k for k,u in cur.social if u}):
+                        errors.append('removed social image: '+p+' -> '+kind)
+                for kind,raw in sorted(broken):
+                    errors.append('broken social image: '+p+' -> '+kind+' '+repr(raw))
                 missing=cur.missing(rel,site,new_paths)-(prev.missing(rel,site,old_paths) if prev else Counter())
                 errors.extend('new broken reference: '+p+' -> '+x for x in sorted(missing))
                 if len(cur.canon)>1: errors.append('duplicate canonical: '+p)

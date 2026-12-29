@@ -59,6 +59,11 @@ jobs:
           BASE_SHA: ${{ steps.production.outputs.base }}
           LEVEL: ${{ steps.risk.outputs.level }}
         run: python3 .github/mina/publish_guard.py --base "$BASE_SHA" --report "$RUNNER_TEMP/mina-publication-report.json"
+      - name: Replay the actual last live release and compare independent generated output
+        env:
+          BASE_SHA: ${{ steps.production.outputs.base }}
+          LEVEL: ${{ steps.risk.outputs.level }}
+        run: python3 .github/mina/release.py
       - name: Install decoder for changed images
         if: steps.risk.outputs.raster == 'true'
         run: python3 -m pip install Pillow
@@ -111,6 +116,16 @@ jobs:
             -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/deps -e RUNNER_TEMP=/tmp \
             -v "$GITHUB_WORKSPACE:/work:ro" -w /work -v "$RUNNER_TEMP/pwdeps:/deps:ro" \
             -v "$RUNNER_TEMP/mina-risk.json:/tmp/mina-risk.json:ro" "$MINA_PW_IMAGE" python3 .github/mina/browser.py
+      - name: Recheck production and PR parents after all QA
+        id: production_after
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/mina/production.py
+      - name: Require the same production baseline
+        env:
+          BEFORE: ${{ steps.production.outputs.base }}
+          AFTER: ${{ steps.production_after.outputs.base }}
+        run: test "$BEFORE" = "$AFTER" && test -n "$BEFORE"
       - name: Save audit evidence
         if: always()
         uses: actions/upload-artifact@v4
