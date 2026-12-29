@@ -110,6 +110,36 @@ def check():
         assert (result['level'],bool(result['errors']))==(level,blocked),(markup,result)
     print(len(checks),'UI and repeated reference fixtures passed')
 
+    git('checkout','--quiet','--detach',base)
+    tag='<meta property="og:image" content="https://example.org/p/x.png?v=1">'
+    social=page.replace('</head>',tag+'</head>')
+    origin=commit({key:social})
+    trials=[
+        (social.replace('x.png?v=1','gone.png'),True),
+        (social.replace('x.png?v=1','%78.png?v=2'),False),
+        (social.replace('x.png?v=1','x.png?v=2'),False),
+        (social.replace(tag,''),True),
+        (social.replace(tag,'<meta property="og:image" content="">'),True),
+        (social.replace(tag,'<meta property="og:image:url" content="x.png">'),False),
+        (social.replace(tag,tag+'<meta property="og:image:secure_url" content="bad.png">'),True),
+        (social.replace(tag,tag+'<meta name="twitter:image" content="no.png">'),True),
+        (social.replace(tag,tag+'<meta name="TWITTER:IMAGE:SRC" content="?v=1">'),True),
+        (social.replace(tag,tag+'<meta property="og:image:width" content="1200">'),False),
+        (social.replace(tag,tag+'<meta property="og:image:alt" content="preview">'),False),
+    ]
+    for markup,blocked in trials:
+        git('checkout','--quiet','--detach',origin)
+        result=scan(origin,commit({key:markup}),'auto',config)
+        assert bool(result['errors'])==blocked and (not blocked or result['level']==4),(markup,result)
+    git('checkout','--quiet','--detach',origin)
+    existing=social.replace('x.png?v=1','gone.png')
+    prior=commit({key:existing})
+    for markup,blocked in [(existing.replace('読めます','読みます'),False),(existing.replace('</head>',tag.replace('x.png?v=1','gone.png')+'</head>'),True)]:
+        git('checkout','--quiet','--detach',prior)
+        result=scan(prior,commit({key:markup}),'auto',config)
+        assert bool(result['errors'])==blocked,(markup,result)
+    print(len(trials)+2,'social preview fixtures passed')
+
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         os.chdir(tmp); check()
