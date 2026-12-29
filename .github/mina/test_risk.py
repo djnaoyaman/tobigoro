@@ -86,6 +86,30 @@ def check():
     worse=commit({'docs/css/site.css':'p{background:url(old.png),url(old.png)}'})
     assert scan(next_rev,worse,'auto',config)['errors']
     print(len(cases)+2,'reference regression fixtures passed')
+    # UI labels need the browser lane even if a single character changed.
+    git('checkout','--quiet','--detach',base)
+    body=('<body><nav>Menu</nav><a href="index.html">Read</a>'
+          '<label>Size</label><details><summary>Open</summary></details>'
+          '<div role="button"><div>Tap</div> Click</div>'
+          '<span tabindex="0">Start</span><p>Body</p>'
+          '<img src="missing.png"><a href="gone.html">Old</a></body>')
+    origin=commit({key:body})
+    checks=[(body.replace(word,word+'!'),3,False) for word in
+            ['Menu','Read','Size','Open','Tap','Click','Start']]
+    checks.extend([
+        (body.replace('Body','Copy'),1,False),
+        (body.replace('Body','Copy').replace('Menu','New'),3,False),
+        (body.replace('</body>','<img src="missing.png?v=2"></body>'),4,True),
+        (body.replace('</body>','<a href="gone.html#more">more</a></body>'),4,True),
+        (body.replace('missing.png','x.png'),3,False),
+        (body.replace('<img src="missing.png">',''),3,False),
+    ])
+    for markup,level,blocked in checks:
+        git('checkout','--quiet','--detach',origin)
+        result=scan(origin,commit({key:markup}),'auto',config)
+        assert (result['level'],bool(result['errors']))==(level,blocked),(markup,result)
+    print(len(checks),'UI and repeated reference fixtures passed')
+
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         os.chdir(tmp); check()

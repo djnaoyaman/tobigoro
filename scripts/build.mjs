@@ -12,6 +12,36 @@ let sourceChecks=[], editionCheck=null;
 try{sourceChecks=JSON.parse(await readFile('build-cache/source-checks.json','utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
 if(!Array.isArray(sourceChecks))throw new Error('Invalid source check records');
 try{editionCheck=JSON.parse(await readFile('build-cache/review-queue.json','utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
+// A push rebuilds the catalog, but does not perform a new source probe.
+// Replay uses an explicit input so independent builds never consult a changing clock or URL.
+const event=process.env.GITHUB_EVENT_NAME;
+let scheduledAt=event==='schedule'?now.toISOString():undefined;
+if(process.env.MINA_HEALTH_INPUT || (process.env.GITHUB_ACTIONS==='true' && !process.env.BUILD_AS_OF)){
+  const readPrevious=async()=>{
+    if(process.env.MINA_HEALTH_INPUT) return JSON.parse(await readFile(process.env.MINA_HEALTH_INPUT,'utf8'));
+    const url=root+'data/health.json';
+    const res=await fetch(url,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(20000)});
+    if(res.status!==200 || res.url!==url)throw new Error('Cannot verify deployed source checks');
+    return res.json();
+  };
+  const previous=await readPrevious();
+  const validTime=t=>typeof t==='string' && Number.isFinite(Date.parse(t)) && Date.parse(t)<=+now;
+  if(!validTime(previous.builtAt) || !validTime(previous.lastSuccessfulScheduledRun)
+    || previous.lastSuccessfulScheduledRun>previous.builtAt || !Array.isArray(previous.sourceChecks)
+    || !previous.sourceChecks.length || !previous.editionCheck?.source
+    || !validTime(previous.editionCheck.checkedAt)
+    || previous.sourceChecks.some(r=>!r.url || !validTime(r.checkedAt)))
+    throw new Error('Incomplete or invalid published probe record');
+  if(event!=='schedule')scheduledAt=previous.lastSuccessfulScheduledRun;
+  if(event==='schedule' || event==='workflow_dispatch'){
+    if(!editionCheck || previous.sourceChecks.some(r=>!sourceChecks.some(v=>v.url===r.url && validTime(v.checkedAt) && v.checkedAt>=r.checkedAt))
+      || !validTime(editionCheck.checkedAt) || editionCheck.checkedAt<previous.editionCheck.checkedAt)
+      throw new Error('Source probe missing or older than published evidence');
+  }else{
+    sourceChecks=previous.sourceChecks;
+    editionCheck=previous.editionCheck;
+  }
+}
 async function rejectSymlinks(dir){
   for(const name of await readdir(dir)){const target=dir+'/'+name;const s=await lstat(target);if(s.isSymbolicLink())throw new Error('Symlink in publication source: '+target);if(s.isDirectory())await rejectSymlinks(target);}
 }
@@ -27,7 +57,7 @@ const metrics=summarize(publicCatalog,+now);
 publicCatalog.coverage={...publicCatalog.coverage,directionalMarkets:metrics.directRoutes};
 await writeFile('dist/data/catalog.json',JSON.stringify(publicCatalog)+'\n');
 await writeLaunchPack('dist',metrics);
-await writeFile('dist/data/health.json',JSON.stringify({builtAt:now.toISOString(),...(process.env.GITHUB_EVENT_NAME==='schedule'?{lastSuccessfulScheduledRun:now.toISOString()}:{}),metrics,approvedUpdates:audit,editionCheck,sourceChecks,sourceProbeMode:sourceChecks.length?'allowlisted-official-sources':'not-run-or-no-allowlist',verifiedFareCollection:false,syntheticPrices:false},null,2)+'\n');
+await writeFile('dist/data/health.json',JSON.stringify({builtAt:now.toISOString(),...(scheduledAt?{lastSuccessfulScheduledRun:scheduledAt}:{}),metrics,approvedUpdates:audit,editionCheck,sourceChecks,sourceProbeMode:sourceChecks.length?'allowlisted-official-sources':'not-run-or-no-allowlist',verifiedFareCollection:false,syntheticPrices:false},null,2)+'\n');
 await writeFile('dist/.nojekyll','');
 await writeFile('dist/robots.txt','# Informational project copy. Robots rules are fetched from the host root.\nUser-agent: *\nAllow: /tobigoro/\nSitemap: '+root+'sitemap.xml\n');
 await writeFile('dist/sitemap.xml',xhead+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+root+'</loc></url></urlset>\n');
