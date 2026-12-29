@@ -54,16 +54,11 @@ jobs:
         run: python3 .github/mina/test_risk.py
       - name: Fault injection
         run: python3 .github/mina/publish_guard.py --self-test
-      - name: Compare publication to the exact base commit
+      - name: Compare publication to the exact live base and replay generated output
         env:
           BASE_SHA: ${{ steps.production.outputs.base }}
           LEVEL: ${{ steps.risk.outputs.level }}
         run: python3 .github/mina/publish_guard.py --base "$BASE_SHA" --report "$RUNNER_TEMP/mina-publication-report.json"
-      - name: Replay the actual last live release and compare independent generated output
-        env:
-          BASE_SHA: ${{ steps.production.outputs.base }}
-          LEVEL: ${{ steps.risk.outputs.level }}
-        run: python3 .github/mina/release.py
       - name: Install decoder for changed images
         if: steps.risk.outputs.raster == 'true'
         run: python3 -m pip install Pillow
